@@ -1,0 +1,14 @@
+{
+  "name": "mattsicons",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "sharp": "^0.34.0",
+    "svelte": "^5.63.1"
+  }
+}

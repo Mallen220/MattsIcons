@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.DS_Store
+backup/
+drafts/
+/app-icons
+/reference
+manifest.json
+MIGRATION.md
