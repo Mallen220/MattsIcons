@@ -1,0 +1,2 @@
+# the apps check a fingerprint of these bytes
+release/icons.json -text

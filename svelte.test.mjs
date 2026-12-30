@@ -6,7 +6,7 @@ import { pathToFileURL } from "node:url";
 import { compile } from "svelte/compiler";
 import { render } from "svelte/server";
 import sharp from "sharp";
-import { component, wrapper, hoist, parse, findSvgs } from "./build.mjs";
+import { component, hoist, parse, findSvgs, bundle } from "./build.mjs";
 import { facet } from "./facet.mjs";
 import { blend } from "./svelte/shape.js";
 
@@ -33,9 +33,8 @@ test("components render with the app's shape, and a single icon can override it"
     emit("base/Icon.svelte", fs.readFileSync("svelte/Icon.svelte", "utf8"));
     fs.copyFileSync("svelte/shape.js", path.join(dir, "base/shape.js"));
     emit("base/FolderIcon.svelte", component(icon("folder")));
-    emit("FolderIcon.svelte", wrapper("folder", { className: "size-6", strokeWidth: 2 }));
     const load = async (file) => import(pathToFileURL(path.join(dir, file)));
-    const Folder = (await load("base/FolderIcon.svelte.js")).default, Turtle = (await load("FolderIcon.svelte.js")).default;
+    const Folder = (await load("base/FolderIcon.svelte.js")).default;
     const { setIconShape } = await load("base/shape.js");
     const html = (C, props = {}) => render(C, { props }).body.replace(/<!--.*?-->/g, "");
 
@@ -46,8 +45,7 @@ test("components render with the app's shape, and a single icon can override it"
     setIconShape(1);
     assert.notEqual(html(Folder), soft);
     assert.equal(html(Folder, { shape: 0 }), soft);
-    assert.match(html(Turtle), /class="size-6"/);
-    assert.match(html(Turtle, { class: "size-4", strokeWidth: 3 }), /(?=.*class="size-4")(?=.*stroke-width="3")/s);
+    assert.match(html(Folder, { class: "size-4", strokeWidth: 3 }), /(?=.*class="size-4")(?=.*stroke-width="3")/s);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -67,4 +65,10 @@ test("moving paint onto the <svg> changes no pixel", async () => {
     const [a, b] = await Promise.all([pixels(paint, body), pixels({ ...paint, ...outline }, hoist(body, paint))]);
     assert.ok(a.every((v, i) => Math.abs(v - b[i]) < 40), name);
   }
+});
+
+test("the committed release file is the art in icons/", () => {
+  const manifest = JSON.parse(fs.readFileSync("manifest.json")), { version } = JSON.parse(fs.readFileSync("package.json"));
+  const built = bundle(manifest, version, findSvgs("icons"), findSvgs("reference"));
+  assert.equal(fs.readFileSync("release/icons.json", "utf8"), built, "run npm run build");
 });
