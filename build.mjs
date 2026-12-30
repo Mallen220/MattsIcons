@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
+import { groupsOf, readmeFiles } from "./readme.mjs";
 import sharp from "sharp";
 import { facet } from "./facet.mjs";
 
@@ -203,6 +204,9 @@ async function build() {
   // committed, because the tag of a release is where apps download it from
   const text = bundle(manifest, version, drawings, references);
   write("release/icons.json", text);
+  const readme = fs.readFileSync(at("README.md"), "utf8");
+  for (const [file, content] of Object.entries(readmeFiles(text, groupsOf(drawings, at("icons")), readme)))
+    write(file, content);
   write("dist/turtletracer/Remote.svelte", headed("remote/Remote.svelte"));
   write("dist/turtletracer/remote.ts", licensed(own("remote/remote.ts")));
   write("dist/turtletracer/names.ts", names(manifest));

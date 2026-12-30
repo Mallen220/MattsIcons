@@ -8,6 +8,7 @@ import { render } from "svelte/server";
 import sharp from "sharp";
 import { component, hoist, parse, findSvgs, bundle } from "./build.mjs";
 import { facet } from "./facet.mjs";
+import { groupsOf, readmeFiles } from "./readme.mjs";
 import { blend } from "./svelte/shape.js";
 
 const icon = (name) => parse(fs.readFileSync(findSvgs("icons").get(name), "utf8"), name);
@@ -71,4 +72,11 @@ test("the committed release file is the art in icons/", () => {
   const manifest = JSON.parse(fs.readFileSync("manifest.json")), { version } = JSON.parse(fs.readFileSync("package.json"));
   const built = bundle(manifest, version, findSvgs("icons"), findSvgs("reference"));
   assert.equal(fs.readFileSync("release/icons.json", "utf8"), built, "run npm run build");
+});
+
+test("the README's pictures and names match the release", () => {
+  const release = fs.readFileSync("release/icons.json", "utf8"), readme = fs.readFileSync("README.md", "utf8");
+  const files = readmeFiles(release, groupsOf(findSvgs("icons"), path.resolve("icons")), readme);
+  for (const [file, content] of Object.entries(files)) assert.equal(fs.readFileSync(file, "utf8"), content, `${file}: run npm run build`);
+  for (const [, link] of readme.matchAll(/(?:src|srcset|href)="(?!https?:|#)([^"]+)"/g)) assert.ok(fs.existsSync(link), `missing ${link}`);
 });
