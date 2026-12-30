@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "release": "node release.mjs"
   },
   "devDependencies": {
     "sharp": "^0.34.0",
