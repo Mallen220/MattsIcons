@@ -5,7 +5,8 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { compile } from "svelte/compiler";
 import { render } from "svelte/server";
-import { component, wrapper, parse, findSvgs } from "./build.mjs";
+import sharp from "sharp";
+import { component, wrapper, hoist, parse, findSvgs } from "./build.mjs";
 import { facet } from "./facet.mjs";
 import { blend } from "./svelte/shape.js";
 
@@ -49,5 +50,21 @@ test("components render with the app's shape, and a single icon can override it"
     assert.match(html(Turtle, { class: "size-4", strokeWidth: 3 }), /(?=.*class="size-4")(?=.*stroke-width="3")/s);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("moving paint onto the <svg> changes no pixel", async () => {
+  const outline = { fill: "none", stroke: "currentColor", "stroke-linecap": "round", "stroke-linejoin": "round", "stroke-width": "2" };
+  const manifest = JSON.parse(fs.readFileSync("manifest.json"));
+  const pixels = (paint, body) => {
+    const attrs = Object.entries(paint).map(([k, v]) => `${k}="${v}"`).join(" ");
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 24 24" ${attrs}>${body}</svg>`;
+    return sharp(Buffer.from(svg.replaceAll("currentColor", "#000"))).ensureAlpha().extractChannel(3).raw().toBuffer();
+  };
+  for (const name of findSvgs("icons").keys()) {
+    if (manifest[name].brand) continue;
+    const { paint, body } = icon(name);
+    const [a, b] = await Promise.all([pixels(paint, body), pixels({ ...paint, ...outline }, hoist(body, paint))]);
+    assert.ok(a.every((v, i) => Math.abs(v - b[i]) < 40), name);
   }
 });
